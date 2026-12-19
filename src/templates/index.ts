@@ -228,6 +228,155 @@ function eventPass(): TicketDocument {
   })
 }
 
+/* -------------------------------------------------------- Food gift card */
+/**
+ * Brand-neutral restaurant gift card. Swap the "Logo" image via
+ * Properties → Replace image…, and recolour the background plus the
+ * "Brand accent" elements to match the brand.
+ */
+function foodGiftCard(): TicketDocument {
+  // Standard wallet / credit-card size.
+  const W = inch(3.375)
+  const H = inch(2.125)
+  const accent = '#d08a4b'
+  const cream = '#f6ead7'
+  const clear = 'rgba(255,255,255,0)'
+  const els: TicketElement[] = [
+    image({ x: 50, y: 40, width: 120, height: 120 }, placeholderImage(120, 120, 'LOGO', accent, '#163222'), { cornerRadius: 16, fit: 'contain', name: 'Logo' }),
+    text({ x: 195, y: 52, width: 480, height: 56 }, { text: 'YOUR RESTAURANT', fontFamily: 'Playfair Display', fontSize: 38, fill: cream, fontStyle: 'bold', letterSpacing: 2, name: 'Brand name' }),
+    text({ x: 195, y: 112, width: 480, height: 34 }, { text: 'KITCHEN  &  BAR', fontFamily: 'Inter', fontSize: 22, fill: accent, letterSpacing: 8, name: 'Brand tagline' }),
+    text({ x: 683, y: 56, width: 280, height: 40 }, { text: 'GIFT CARD', fontSize: 28, fill: accent, align: 'right', letterSpacing: 6, fontStyle: 'bold' }),
+    ellipse({ x: 700, y: 160, width: 250, height: 250 }, { fill: clear, stroke: accent, strokeWidth: 6, name: 'Brand accent ring' }),
+    ellipse({ x: 724, y: 184, width: 202, height: 202 }, { fill: 'rgba(0,0,0,0.18)', stroke: accent, strokeWidth: 2, name: 'Brand accent plate' }),
+    text({ x: 700, y: 238, width: 250, height: 100 }, { text: '$100', fontFamily: 'Bebas Neue', fontSize: 96, fill: cream, align: 'center', lineHeight: 1, name: 'Value' }),
+    text({ x: 50, y: 190, width: 630, height: 100 }, { text: 'Dinner for Two', fontFamily: 'Pacifico', fontSize: 62, fill: cream }),
+    text({ x: 50, y: 292, width: 630, height: 40 }, { text: 'Three courses & a bottle of house wine', fontFamily: 'Lora', fontSize: 28, fill: cream, fontStyle: 'italic', opacity: 0.85 }),
+    line({ x: 50, y: 352, width: 600, height: 0 }, { stroke: accent, strokeWidth: 2, name: 'Brand accent rule' }),
+    text({ x: 50, y: 372, width: 280, height: 90 }, { text: 'TO\nMorgan', fontFamily: 'Inter', fontSize: 26, fill: cream, lineHeight: 1.35 }),
+    text({ x: 340, y: 372, width: 280, height: 90 }, { text: 'FROM\nCasey', fontFamily: 'Inter', fontSize: 26, fill: cream, lineHeight: 1.35 }),
+    rect({ x: 0, y: H - 110, width: W, height: 110 }, { fill: 'rgba(0,0,0,0.28)' }),
+    text({ x: 50, y: H - 76, width: 560, height: 40 }, { text: 'No. 6021 4407 1188 2026', fontFamily: 'Courier Prime', fontSize: 30, fill: cream, letterSpacing: 2 }),
+    text({ x: 613, y: H - 72, width: 350, height: 36 }, { text: 'VALID UNTIL 12/27', fontFamily: 'Courier Prime', fontSize: 24, fill: accent, align: 'right' }),
+  ]
+  return doc({
+    name: 'Food Gift Card',
+    width: W,
+    height: H,
+    background: gradient('#1f3d2b', '#0f2418', 135),
+    cornerRadius: 36,
+    elements: els,
+    templateId: 'food-gift-card',
+  })
+}
+
+/* ----------------------------------------------------------- Coffee card */
+function coffeeCard(): TicketDocument {
+  const W = inch(3.5)
+  const H = inch(2)
+  const brown = '#5a3825'
+  const latte = '#e8c9a0'
+  const clear = 'rgba(255,255,255,0)'
+  const stamps: TicketElement[] = []
+  for (let i = 0; i < 10; i++) {
+    const x = 350 + (i % 5) * 132
+    const y = i < 5 ? 130 : 262
+    const stamped = i < 3
+    const free = i === 9
+    stamps.push(ellipse({ x, y, width: 100, height: 100 }, { fill: free ? brown : stamped ? '#c98f5a' : clear, stroke: brown, strokeWidth: 4 }))
+    if (free) stamps.push(text({ x, y: y + 32, width: 100, height: 40 }, { text: 'FREE', fontSize: 30, fill: '#ffffff', align: 'center', fontStyle: 'bold' }))
+    else if (stamped) stamps.push(text({ x, y: y + 22, width: 100, height: 60 }, { text: '★', fontFamily: 'Arial', fontSize: 50, fill: '#ffffff', align: 'center' }))
+  }
+  const els: TicketElement[] = [
+    rect({ x: 0, y: 0, width: 300, height: H }, { fill: brown }),
+    image({ x: 90, y: 40, width: 120, height: 120 }, placeholderImage(120, 120, 'LOGO', latte, '#4a2d1d'), { cornerRadius: 60, fit: 'contain', name: 'Logo' }),
+    text({ x: 20, y: 185, width: 260, height: 190 }, { text: 'BEAN\n& BLOOM', fontFamily: 'Bebas Neue', fontSize: 88, fill: '#fbf3e6', align: 'center', lineHeight: 0.95 }),
+    text({ x: 20, y: 365, width: 260, height: 30 }, { text: 'COFFEE HOUSE', fontFamily: 'Inter', fontSize: 20, fill: latte, align: 'center', letterSpacing: 5 }),
+    line({ x: 90, y: 420, width: 120, height: 0 }, { stroke: latte, strokeWidth: 2 }),
+    text({ x: 20, y: 500, width: 260, height: 30 }, { text: 'EST. 2019', fontFamily: 'Inter', fontSize: 20, fill: latte, align: 'center', letterSpacing: 4 }),
+    text({ x: 340, y: 55, width: 680, height: 44 }, { text: 'BUY 9 — YOUR 10TH IS ON US', fontSize: 34, fill: brown, fontStyle: 'bold', letterSpacing: 2 }),
+    ...stamps,
+    text({ x: 350, y: 410, width: 660, height: 40 }, { text: 'NAME  ________________________', fontFamily: 'Courier Prime', fontSize: 26, fill: brown }),
+    text({ x: 350, y: 490, width: 660, height: 36 }, { text: 'One stamp per handcrafted drink · 12 Mill Lane', fontFamily: 'Lora', fontSize: 24, fill: brown, fontStyle: 'italic' }),
+  ]
+  return doc({
+    name: 'Coffee Card',
+    width: W,
+    height: H,
+    background: solid('#fbf3e6'),
+    cornerRadius: 28,
+    elements: els,
+    templateId: 'coffee-card',
+  })
+}
+
+/* --------------------------------------------------------------- Theatre */
+function theatre(): TicketDocument {
+  const W = inch(5.5)
+  const H = inch(2)
+  const gold = '#e6c36a'
+  const cream = '#fbefd9'
+  const stubX = 1260
+  const mainW = stubX - 110
+  const col = mainW / 4
+  const cols = ['DATE\nTHU 9 APR 2026', 'CURTAIN\n7:30 PM', 'CIRCLE\nROW D', 'SEAT\n18']
+  const els: TicketElement[] = [
+    rect({ x: 20, y: 20, width: W - 40, height: H - 40 }, { fill: 'rgba(255,255,255,0)', stroke: gold, strokeWidth: 3, cornerRadius: 12 }),
+    text({ x: 70, y: 58, width: mainW, height: 40 }, { text: 'THE PALLADIAN THEATRE', fontFamily: 'Playfair Display', fontSize: 30, fill: gold, align: 'center', letterSpacing: 8 }),
+    text({ x: 70, y: 108, width: mainW, height: 200 }, { text: "A Midsummer\nNight's Dream", fontFamily: 'Playfair Display', fontSize: 88, fill: cream, align: 'center', fontStyle: 'bold italic', lineHeight: 1.05 }),
+    text({ x: 70, y: 318, width: mainW, height: 40 }, { text: 'AN EVENING OF SHAKESPEARE', fontFamily: 'Inter', fontSize: 26, fill: gold, align: 'center', letterSpacing: 6 }),
+    line({ x: 170, y: 378, width: mainW - 200, height: 0 }, { stroke: gold, strokeWidth: 2 }),
+    ...cols.map((t, i) => text({ x: 70 + i * col, y: 400, width: col, height: 100 }, { text: t, fontSize: 30, fill: cream, align: 'center', lineHeight: 1.3 })),
+    text({ x: 70, y: 515, width: mainW, height: 34 }, { text: 'Please be seated ten minutes before curtain  ·  No. 004218', fontFamily: 'Lora', fontSize: 22, fill: gold, align: 'center', fontStyle: 'italic' }),
+    perforation({ x: stubX, y: 40, width: 0, height: H - 80 }, { stroke: gold }),
+    text({ x: stubX + 30, y: 66, width: W - stubX - 60, height: 40 }, { text: 'ADMIT ONE', fontSize: 30, fill: gold, align: 'center', fontStyle: 'bold', letterSpacing: 5 }),
+    text({ x: stubX + 30, y: 122, width: W - stubX - 60, height: 110 }, { text: "A Midsummer\nNight's Dream", fontFamily: 'Playfair Display', fontSize: 40, fill: cream, align: 'center', fontStyle: 'italic', lineHeight: 1.1 }),
+    text({ x: stubX + 30, y: 255, width: W - stubX - 60, height: 80 }, { text: 'THU 9 APR · 7:30 PM\nCIRCLE · ROW D · SEAT 18', fontFamily: 'Inter', fontSize: 22, fill: cream, align: 'center', lineHeight: 1.45 }),
+    barcode({ x: stubX + 55, y: 365, width: W - stubX - 110, height: 160 }, { fill: gold, seed: 'palladian', text: '004218' }),
+  ]
+  return doc({
+    name: 'Theatre Ticket',
+    width: W,
+    height: H,
+    background: gradient('#5c0a14', '#2a0409', 160),
+    cornerRadius: 20,
+    elements: els,
+    templateId: 'theatre',
+  })
+}
+
+/* ---------------------------------------------------------------- Raffle */
+function raffle(): TicketDocument {
+  const W = inch(5)
+  const H = inch(1.5)
+  const ink = '#7a1f00'
+  const red = '#c0392b'
+  const stubX = 450
+  const mainX = stubX + 60
+  const mainW = W - stubX - 120
+  const els: TicketElement[] = [
+    text({ x: 30, y: 40, width: stubX - 60, height: 60 }, { text: 'No. 004217', fontFamily: 'Courier Prime', fontSize: 44, fill: red, align: 'center', fontStyle: 'bold' }),
+    text({ x: 40, y: 135, width: stubX - 70, height: 130 }, { text: 'NAME  __________\nPHONE _________', fontFamily: 'Courier Prime', fontSize: 26, fill: ink, lineHeight: 1.9 }),
+    text({ x: 30, y: 340, width: stubX - 60, height: 36 }, { text: 'SPRING FAIR RAFFLE', fontSize: 26, fill: ink, align: 'center', letterSpacing: 3 }),
+    perforation({ x: stubX, y: 20, width: 0, height: H - 40 }, { stroke: ink, dotSize: 6, gap: 12 }),
+    rect({ x: stubX + 30, y: 30, width: W - stubX - 60, height: H - 60 }, { fill: 'rgba(255,255,255,0)', stroke: ink, strokeWidth: 4, cornerRadius: 10, dash: [14, 8] }),
+    text({ x: mainX, y: 58, width: mainW, height: 90 }, { text: 'SPRING FAIR RAFFLE', fontFamily: 'Rye', fontSize: 56, fill: ink, align: 'center', lineHeight: 1 }),
+    text({ x: mainX, y: 158, width: mainW, height: 44 }, { text: 'GRAND PRIZE: A WEEKEND GETAWAY FOR TWO', fontSize: 32, fill: ink, align: 'center', fontStyle: 'bold', letterSpacing: 2 }),
+    text({ x: mainX, y: 215, width: mainW, height: 40 }, { text: 'Draw: Sat 18 Apr 2026 · 4:00 PM · Village Green', fontFamily: 'Lora', fontSize: 28, fill: ink, align: 'center', fontStyle: 'italic' }),
+    line({ x: mainX + 40, y: 280, width: mainW - 80, height: 0 }, { stroke: ink, strokeWidth: 2 }),
+    text({ x: mainX + 20, y: 300, width: 440, height: 60 }, { text: 'No. 004217', fontFamily: 'Courier Prime', fontSize: 46, fill: red, fontStyle: 'bold' }),
+    text({ x: mainX + mainW - 460, y: 306, width: 440, height: 50 }, { text: '$2  ·  3 FOR $5', fontSize: 36, fill: ink, align: 'right', fontStyle: 'bold' }),
+  ]
+  return doc({
+    name: 'Raffle Ticket',
+    width: W,
+    height: H,
+    background: solid('#ffcf3f'),
+    cornerRadius: 8,
+    elements: els,
+    templateId: 'raffle',
+  })
+}
+
 /* ------------------------------------------------------------------ Blank */
 function blank(): TicketDocument {
   return doc({
@@ -247,6 +396,10 @@ export const TEMPLATES: Template[] = [
   { id: 'sports', name: 'Sports', description: '6 × 2.5 in · photo panel + stub', width: inch(6), height: inch(2.5), build: sports },
   { id: 'golden', name: 'Golden Ticket', description: '5.5 × 2 in · gift voucher style', width: inch(5.5), height: inch(2), build: golden },
   { id: 'boarding', name: 'Boarding Pass', description: '7.5 × 3 in · travel gift', width: inch(7.5), height: inch(3), build: boarding },
+  { id: 'food-gift-card', name: 'Food Gift Card', description: '3.375 × 2.125 in · brandable restaurant gift card', width: inch(3.375), height: inch(2.125), build: foodGiftCard },
+  { id: 'coffee-card', name: 'Coffee Card', description: '3.5 × 2 in · café loyalty punch card', width: inch(3.5), height: inch(2), build: coffeeCard },
+  { id: 'theatre', name: 'Theatre', description: '5.5 × 2 in · playhouse ticket + stub', width: inch(5.5), height: inch(2), build: theatre },
+  { id: 'raffle', name: 'Raffle', description: '5 × 1.5 in · numbered raffle with stub', width: inch(5), height: inch(1.5), build: raffle },
   { id: 'event-pass', name: 'Event Pass', description: '3.5 × 5.5 in · portrait lanyard pass', width: inch(3.5), height: inch(5.5), build: eventPass },
   { id: 'blank', name: 'Blank', description: '5.5 × 2 in · start from scratch', width: inch(5.5), height: inch(2), build: blank },
 ]
