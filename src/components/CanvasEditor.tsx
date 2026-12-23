@@ -95,14 +95,19 @@ export default function CanvasEditor() {
     tr.getLayer()?.batchDraw()
   }, [selectedIds, editingTextId, doc.elements, elementsById])
 
+  // Hidden elements can be selected from the Layers panel but get no handles.
+  const shown = useMemo(() => selected.filter((el) => !el.hidden), [selected])
+
   const anchors = useMemo(() => {
-    if (selected.length !== 1) return undefined
-    const el = selected[0]
+    if (shown.length !== 1) return undefined
+    const el = shown[0]
     if (el.type === 'line') return ['middle-left', 'middle-right']
+    // Corners only: side handles would stretch a QR code's box.
+    if (el.type === 'qrcode') return ['top-left', 'top-right', 'bottom-left', 'bottom-right']
     if (el.type === 'perforation') return el.orientation === 'vertical' ? ['top-center', 'bottom-center'] : ['middle-left', 'middle-right']
     return undefined
-  }, [selected])
-  const keepRatio = selected.length === 1 ? selected[0].type !== 'barcode' && selected[0].type !== 'rect' && selected[0].type !== 'ellipse' : true
+  }, [shown])
+  const keepRatio = shown.length === 1 ? shown[0].type !== 'barcode' && shown[0].type !== 'rect' && shown[0].type !== 'ellipse' : true
 
   /* ------------------------------------------------ keyboard shortcuts */
   useEffect(() => {
@@ -123,7 +128,7 @@ export default function CanvasEditor() {
       }
       if (mod && key === 'a') {
         e.preventDefault()
-        select(doc.elements.filter((el) => !el.locked).map((el) => el.id))
+        select(doc.elements.filter((el) => !el.locked && !el.hidden).map((el) => el.id))
         return
       }
       if (mod && key === 'c') {
@@ -224,7 +229,8 @@ export default function CanvasEditor() {
     if (!selectedIds.includes(el.id)) select([el.id])
     for (const id of ids) {
       const n = nodeRefs.current.get(id)
-      if (n) dragStart.current.set(id, { x: n.x(), y: n.y() })
+      // Locked elements can be part of a selection but must not move with it.
+      if (n && !elementsById.get(id)?.locked) dragStart.current.set(id, { x: n.x(), y: n.y() })
     }
   }
 
@@ -317,6 +323,8 @@ export default function CanvasEditor() {
       } else {
         patch.width = Math.max(4, Math.round(el.width * sx))
         patch.height = Math.max(4, Math.round(el.height * sy))
+        // Rounding must not knock a square QR code out of square.
+        if (el.type === 'qrcode' && el.width === el.height && Math.abs(sx - sy) < 0.001) patch.height = patch.width
         if (el.type === 'text' && Math.abs(sy - 1) > 0.001) {
           ;(patch as Partial<TextElement>).fontSize = Math.max(4, Math.round(el.fontSize * sy * 10) / 10)
         }
@@ -390,7 +398,7 @@ export default function CanvasEditor() {
               />
               <Group clipFunc={(ctx) => roundedRectPath(ctx, doc.width, doc.height, doc.cornerRadius)}>
                 <BackgroundRect doc={doc} />
-                {doc.elements.map((el) => (
+                {doc.elements.filter((el) => !el.hidden).map((el) => (
                   <Group
                     key={el.id}
                     id={el.id}
@@ -446,7 +454,7 @@ export default function CanvasEditor() {
             </Layer>
 
             <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale} listening={false}>
-              {hoverId && !selectedIds.includes(hoverId) && elementsById.get(hoverId) && (
+              {hoverId && !selectedIds.includes(hoverId) && elementsById.get(hoverId) && !elementsById.get(hoverId)!.hidden && (
                 <HoverOutline el={elementsById.get(hoverId)!} scale={scale} />
               )}
               {guides.map((g, i) =>

@@ -14,6 +14,9 @@ import type {
 } from '../types'
 import { useImageEl } from '../lib/images'
 import { barcodeBars } from '../lib/barcode'
+import QrShape from './QrShape'
+import { coverCrop, useAdjustedImage } from '../lib/photo'
+import { BackgroundImageLayers } from './BackgroundImageLayers'
 
 /* ---------------------------------------------------------- background */
 
@@ -30,7 +33,18 @@ export function gradientPoints(width: number, height: number, angleDeg: number) 
   }
 }
 
-export function BackgroundRect({ doc, onClick }: { doc: TicketDocument; onClick?: (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void }) {
+type BackgroundProps = { doc: TicketDocument; onClick?: (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void }
+
+export function BackgroundRect({ doc, onClick }: BackgroundProps) {
+  return (
+    <>
+      <BackgroundFill doc={doc} onClick={onClick} />
+      {doc.background.image && <BackgroundImageLayers doc={doc} />}
+    </>
+  )
+}
+
+function BackgroundFill({ doc, onClick }: BackgroundProps) {
   const { background: bg, width, height, cornerRadius } = doc
   if (bg.type === 'gradient') {
     const { start, end } = gradientPoints(width, height, bg.angle ?? 90)
@@ -81,6 +95,7 @@ function TextShape({ el }: { el: TextElement }) {
 
 function ImageShape({ el }: { el: ImageElement }) {
   const img = useImageEl(el.src)
+  const picture = useAdjustedImage(img, el)
   const layout = useMemo(() => {
     if (!img) return null
     const iw = img.naturalWidth || img.width
@@ -89,32 +104,35 @@ function ImageShape({ el }: { el: ImageElement }) {
     if (fit === 'stretch') return { crop: undefined, x: 0, y: 0, w: el.width, h: el.height }
     const ir = iw / ih
     const er = el.width / el.height
-    if (fit === 'cover') {
-      let cw = iw
-      let ch = ih
-      if (ir > er) cw = ih * er
-      else ch = iw / er
-      return { crop: { x: (iw - cw) / 2, y: (ih - ch) / 2, width: cw, height: ch }, x: 0, y: 0, w: el.width, h: el.height }
-    }
+    if (fit === 'cover') return { crop: coverCrop(iw, ih, el), x: 0, y: 0, w: el.width, h: el.height }
     // contain
     let w = el.width
     let h = el.height
     if (ir > er) h = el.width / ir
     else w = el.height * ir
     return { crop: undefined, x: (el.width - w) / 2, y: (el.height - h) / 2, w, h }
-  }, [img, el.width, el.height, el.fit])
+  }, [img, el])
+
+  // The crop is measured on the original; an adjusted copy may be smaller.
+  const crop = useMemo(() => {
+    const c = layout?.crop
+    if (!c || !img || !picture || picture === img) return c
+    const sx = picture.width / (img.naturalWidth || img.width)
+    const sy = picture.height / (img.naturalHeight || img.height)
+    return { x: c.x * sx, y: c.y * sy, width: c.width * sx, height: c.height * sy }
+  }, [layout, img, picture])
 
   return (
     <>
       <Rect width={el.width} height={el.height} fill={HIT_FILL} />
       {img && layout ? (
         <KImage
-          image={img}
+          image={picture}
           x={layout.x}
           y={layout.y}
           width={layout.w}
           height={layout.h}
-          crop={layout.crop}
+          crop={crop}
           cornerRadius={el.cornerRadius}
           stroke={el.stroke || undefined}
           strokeWidth={el.stroke ? el.strokeWidth ?? 0 : 0}
@@ -239,6 +257,8 @@ export function ElementShape({ el }: { el: TicketElement }) {
       return <BarcodeShape el={el} />
     case 'perforation':
       return <PerforationShape el={el} />
+    case 'qrcode':
+      return <QrShape el={el} />
   }
 }
 
@@ -253,7 +273,7 @@ export function StaticTicket({ doc }: { doc: TicketDocument }) {
       }}
     >
       <BackgroundRect doc={doc} />
-      {doc.elements.map((el) => (
+      {doc.elements.filter((el) => !el.hidden).map((el) => (
         <Group key={el.id} x={el.x} y={el.y} rotation={el.rotation} opacity={el.opacity} listening={false}>
           <ElementShape el={el} />
         </Group>

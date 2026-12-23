@@ -4,6 +4,7 @@ import type {
   ImageElement,
   LineElement,
   PerforationElement,
+  QrCodeElement,
   RectElement,
   TextElement,
 } from '../types'
@@ -54,4 +55,8 @@ export function perforation(
   props: Partial<Omit<PerforationElement, 'type' | keyof Box>> = {},
 ): PerforationElement {
   return { ...base(b), type: 'perforation', stroke: '#ffffff', orientation: 'vertical', dotSize: 6, gap: 14, ...props }
+}
+
+export function qrcode(b: Box, props: Partial<Omit<QrCodeElement, 'type' | keyof Box>> = {}): QrCodeElement {
+  return { ...base(b), type: 'qrcode', content: '', fill: '#111111', background: '#ffffff', errorCorrection: 'M', ...props }
 }
