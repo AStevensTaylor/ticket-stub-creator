@@ -1,25 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor } from '../store/useEditor'
+import { usePrintProjects } from '../store/usePrintProjects'
 import { renderTicketToDataURL } from '../lib/render'
 import { buildPrintHTML, DEFAULT_PRINT_SETTINGS, layoutPrint, PAPERS, printHTML, rotateDataURL, type PaperId, type PrintSettings } from '../lib/print'
 import { Field, Modal, NumberInput, Select, Slider } from './controls'
+import AddProjectFiles from './AddProjectFiles'
 
 type Images = Record<string, { normal: string; rotated?: string }>
 
 export default function PrintDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)
   const [settings, setSettings] = useState<PrintSettings>(DEFAULT_PRINT_SETTINGS)
-  const [copies, setCopies] = useState<Record<string, number>>(() =>
-    Object.fromEntries(project.tickets.map((t) => [t.id, t.id === project.activeId ? 1 : 0])),
-  )
+  const { projects: added, remove, saveCopies } = usePrintProjects()
+  const [chosen, setCopies] = useState<Record<string, number>>(() => ({
+    ...usePrintProjects.getState().copies,
+    ...Object.fromEntries(project.tickets.map((t) => [t.id, t.id === project.activeId ? 1 : 0])),
+  }))
+  useEffect(() => saveCopies(chosen), [chosen, saveCopies])
+  // The open project's tickets followed by those from added files.
+  const tickets = useMemo(() => [...project.tickets, ...added.flatMap((p) => p.tickets)], [project.tickets, added])
+  // Tickets from added files start with one copy.
+  const copies = useMemo<Record<string, number>>(() => Object.fromEntries(tickets.map((t) => [t.id, chosen[t.id] ?? 1])), [tickets, chosen])
   const [previews, setPreviews] = useState<Images>({})
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const fullImages = useRef<Images>({})
+  const lowRes = useRef(new WeakMap<object, string>())
 
   const set = <K extends keyof PrintSettings>(k: K, v: PrintSettings[K]) => setSettings((s) => ({ ...s, [k]: v }))
 
-  const items = useMemo(() => project.tickets.map((doc) => ({ doc, copies: copies[doc.id] ?? 0 })).filter((i) => i.copies > 0), [project.tickets, copies])
+  const items = useMemo(() => tickets.map((doc) => ({ doc, copies: copies[doc.id] ?? 0 })).filter((i) => i.copies > 0), [tickets, copies])
   const layout = useMemo(() => layoutPrint(items, settings), [items, settings])
   const total = items.reduce((a, b) => a + b.copies, 0)
 
@@ -28,9 +38,11 @@ export default function PrintDialog({ onClose }: { onClose: () => void }) {
     let active = true
     ;(async () => {
       const out: Images = {}
-      for (const t of project.tickets) {
+      for (const t of tickets) {
         if (!(copies[t.id] > 0)) continue
-        const normal = await renderTicketToDataURL(t, { pixelRatio: 0.2 })
+        const normal = lowRes.current.get(t) ?? (await renderTicketToDataURL(t, { pixelRatio: 0.2 }))
+        lowRes.current.set(t, normal)
+        if (!active) return
         out[t.id] = { normal, rotated: settings.rotate ? await rotateDataURL(normal) : undefined }
       }
       if (active) setPreviews(out)
@@ -38,7 +50,7 @@ export default function PrintDialog({ onClose }: { onClose: () => void }) {
     return () => {
       active = false
     }
-  }, [project.tickets, copies, settings.rotate])
+  }, [tickets, copies, settings.rotate])
 
   const doPrint = async () => {
     setBusy(true)
@@ -64,27 +76,48 @@ export default function PrintDialog({ onClose }: { onClose: () => void }) {
   // Invalidate the full-res cache whenever documents change.
   useEffect(() => {
     fullImages.current = {}
-  }, [project.tickets])
+  }, [tickets])
 
   const ppi = 26 // preview pixels per inch
   const paper = PAPERS[settings.paper]
   const pageW = settings.orientation === 'portrait' ? paper.width : paper.height
   const pageH = settings.orientation === 'portrait' ? paper.height : paper.width
-  const perPage = layout.pages[0]?.items.length ?? 0
+  const perPage = Math.max(0, ...layout.pages.map((p) => p.items.length))
 
   return (
     <Modal title="Print tickets" onClose={onClose} width={960}>
       <div className="print-dialog">
         <div className="print-settings">
           <h4>Tickets &amp; copies</h4>
+          <div className="btn-row" style={{ marginBottom: 8 }}>
+            <button className="btn tiny" onClick={() => setCopies(Object.fromEntries(tickets.map((t) => [t.id, 1])))}>
+              One copy of each
+            </button>
+            <button className="btn tiny" onClick={() => setCopies(Object.fromEntries(tickets.map((t) => [t.id, 0])))}>
+              Clear all copies
+            </button>
+          </div>
           <div className="stack">
-            {project.tickets.map((t) => (
-              <div key={t.id} className="copies-row">
-                <span className="copies-name" title={t.name}>{t.name}</span>
-                <span className="copies-size">{(t.width / 300).toFixed(1)}×{(t.height / 300).toFixed(1)} in</span>
-                <NumberInput value={copies[t.id] ?? 0} min={0} max={200} onChange={(v) => setCopies((c) => ({ ...c, [t.id]: Math.round(v) }))} />
-              </div>
+            {[{ key: 'open', name: 'Open project', tickets: project.tickets }, ...added].map((group) => (
+              <Fragment key={group.key}>
+                {added.length > 0 && (
+                  <div className="copies-group">
+                    <span className="copies-name" title={group.name}>{group.name}</span>
+                    {group.key !== 'open' && (
+                      <button className="btn tiny ghost" onClick={() => remove(group.key)} aria-label={`Remove ${group.name}`}>Remove</button>
+                    )}
+                  </div>
+                )}
+                {group.tickets.map((t) => (
+                  <div key={t.id} className="copies-row">
+                    <span className="copies-name" title={t.name}>{t.name}</span>
+                    <span className="copies-size">{(t.width / 300).toFixed(1)}×{(t.height / 300).toFixed(1)} in</span>
+                    <NumberInput value={copies[t.id] ?? 0} min={0} max={200} onChange={(v) => setCopies((c) => ({ ...c, [t.id]: Math.round(v) }))} />
+                  </div>
+                ))}
+              </Fragment>
             ))}
+            <AddProjectFiles />
           </div>
 
           <h4>Page</h4>

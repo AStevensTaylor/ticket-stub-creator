@@ -5,6 +5,7 @@ import type Konva from 'konva'
 import type { TicketDocument } from '../types'
 import { loadImage } from './images'
 import { waitForFonts } from './fonts'
+import { ExactPixels } from './photo'
 import { StaticTicket } from '../components/TicketLayer'
 
 export interface RenderOptions {
@@ -18,9 +19,9 @@ export interface RenderOptions {
 export async function renderTicketToDataURL(doc: TicketDocument, opts: RenderOptions = {}): Promise<string> {
   const { pixelRatio = 1, mimeType = 'image/png', quality = 0.92 } = opts
   await waitForFonts()
-  await Promise.all(
-    doc.elements.filter((e) => e.type === 'image').map((e) => loadImage(e.src).catch(() => undefined)),
-  )
+  const srcs = doc.elements.filter((e) => e.type === 'image').map((e) => e.src)
+  if (doc.background.image) srcs.push(doc.background.image.src)
+  await Promise.all(srcs.map((src) => loadImage(src).catch(() => undefined)))
 
   const container = document.createElement('div')
   container.style.cssText = 'position:fixed;left:-100000px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'
@@ -34,7 +35,9 @@ export async function renderTicketToDataURL(doc: TicketDocument, opts: RenderOpt
         <Stage ref={(s) => { stage = s }} width={doc.width} height={doc.height} listening={false}>
           <Layer listening={false}>
             {mimeType === 'image/jpeg' && <JpegBackdrop width={doc.width} height={doc.height} />}
-            <StaticTicket doc={doc} />
+            <ExactPixels value>
+              <StaticTicket doc={doc} />
+            </ExactPixels>
           </Layer>
         </Stage>,
       )

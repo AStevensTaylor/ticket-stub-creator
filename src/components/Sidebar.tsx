@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActiveDoc, useEditor, useSelectedElements, type SidebarTab } from '../store/useEditor'
 import { TEMPLATES } from '../templates'
-import { barcode, ellipse, image, line, perforation, rect, text } from '../templates/builders'
+import { barcode, ellipse, image, line, perforation, qrcode, rect, text } from '../templates/builders'
 import { fileToDataURL } from '../lib/images'
+import { RESET_CROP } from '../lib/photo'
+import { useUploads } from '../store/useUploads'
 import { renderTicketToDataURL } from '../lib/render'
 import type { TicketDocument } from '../types'
 import { ColorInput, Field, NumberInput, Select, Slider } from './controls'
+import BatchDialog from './BatchDialog'
 import { inch } from '../types'
+import LayersPanel from './LayersPanel'
+import BackgroundImageControls from './BackgroundImageControls'
+import { useBackgroundUpload } from '../lib/useBackgroundUpload'
 
 const TABS: { id: SidebarTab; label: string; icon: string }[] = [
   { id: 'templates', label: 'Templates', icon: '▦' },
   { id: 'text', label: 'Text', icon: 'T' },
   { id: 'elements', label: 'Elements', icon: '◆' },
+  { id: 'layers', label: 'Layers', icon: '≡' },
   { id: 'uploads', label: 'Uploads', icon: '⇪' },
   { id: 'background', label: 'Background', icon: '▣' },
   { id: 'tickets', label: 'Tickets', icon: '🎟' },
@@ -36,6 +43,7 @@ export default function Sidebar() {
         {tab === 'templates' && <TemplatesPanel />}
         {tab === 'text' && <TextPanel />}
         {tab === 'elements' && <ElementsPanel />}
+        {tab === 'layers' && <LayersPanel />}
         {tab === 'uploads' && <UploadsPanel />}
         {tab === 'background' && <BackgroundPanel />}
         {tab === 'tickets' && <TicketsPanel />}
@@ -166,6 +174,7 @@ function ElementsPanel() {
   const addElement = useEditor((s) => s.addElement)
   const cx = doc.width / 2
   const cy = doc.height / 2
+  const qrSize = Math.min(300, doc.width - 60, doc.height - 60)
   const items: { label: string; icon: React.ReactNode; make: () => Parameters<typeof addElement>[0] }[] = [
     { label: 'Rectangle', icon: <span className="el-icon rect" />, make: () => rect({ x: cx - 200, y: cy - 120, width: 400, height: 240 }, { fill: '#7c3aed' }) },
     { label: 'Rounded', icon: <span className="el-icon rounded" />, make: () => rect({ x: cx - 200, y: cy - 120, width: 400, height: 240 }, { fill: '#f2c14e', cornerRadius: 40 }) },
@@ -176,6 +185,7 @@ function ElementsPanel() {
     { label: 'Perforation', icon: <span className="el-icon perforation" />, make: () => perforation({ x: Math.round(doc.width * 0.75), y: 30, width: 0, height: doc.height - 60 }, { stroke: '#111111' }) },
     { label: 'Perforation (horizontal)', icon: <span className="el-icon perforation-h" />, make: () => perforation({ x: 30, y: Math.round(doc.height * 0.75), width: doc.width - 60, height: 0 }, { stroke: '#111111', orientation: 'horizontal' }) },
     { label: 'Barcode', icon: <span className="el-icon barcode" />, make: () => barcode({ x: cx - 200, y: cy - 75, width: 400, height: 150 }, { seed: String(Date.now()), text: String(Math.floor(1e9 + Math.random() * 9e9)) }) },
+    { label: 'QR code', icon: <span className="el-icon qrcode" />, make: () => qrcode({ x: Math.round(cx - qrSize / 2), y: Math.round(cy - qrSize / 2), width: qrSize, height: qrSize }) },
     { label: 'Punch hole', icon: <span className="el-icon hole" />, make: () => ellipse({ x: cx - 40, y: 40, width: 80, height: 80 }, { fill: '#ffffff', stroke: '#cccccc', strokeWidth: 2 }) },
   ]
   return (
@@ -196,34 +206,15 @@ function ElementsPanel() {
 
 /* -------------------------------------------------------------- uploads */
 
-const UPLOADS_KEY = 'ticket-stub-creator:uploads:v1'
-
-function loadUploads(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(UPLOADS_KEY) || '[]')
-  } catch {
-    return []
-  }
-}
-
 function UploadsPanel() {
   const doc = useActiveDoc()
   const addElement = useEditor((s) => s.addElement)
   const selected = useSelectedElements()
   const updateElement = useEditor((s) => s.updateElement)
-  const [uploads, setUploads] = useState<string[]>(loadUploads)
+  const { uploads, saveFailed, add, remove } = useUploads()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  const saveUploads = (list: string[]) => {
-    setUploads(list)
-    try {
-      localStorage.setItem(UPLOADS_KEY, JSON.stringify(list))
-    } catch {
-      /* storage full: keep in memory only */
-    }
-  }
 
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -236,7 +227,7 @@ function UploadsPanel() {
         urls.push(await fileToDataURL(f))
       }
       if (urls.length) {
-        saveUploads([...urls, ...uploads].slice(0, 24))
+        await add(urls)
         if (urls.length === 1) place(urls[0])
       }
     } catch (e) {
@@ -251,7 +242,7 @@ function UploadsPanel() {
 
   const place = (src: string) => {
     if (selectedImage) {
-      updateElement(selectedImage.id, { src })
+      updateElement(selectedImage.id, { src, ...RESET_CROP })
       return
     }
     const img = new Image()
@@ -283,13 +274,18 @@ function UploadsPanel() {
         {busy ? 'Reading…' : 'Upload image'}
       </button>
       {error && <p className="error-text">{error}</p>}
+      {saveFailed && (
+        <p className="error-text" role="alert">
+          Your uploads could not be saved and will be lost when you reload.
+        </p>
+      )}
       <div className="upload-grid">
         {uploads.map((u, i) => (
           <div key={i} className="upload-item">
             <button className="upload-thumb" onClick={() => place(u)} title="Add to ticket">
               <img src={u} alt="" />
             </button>
-            <button className="upload-remove" onClick={() => saveUploads(uploads.filter((_, j) => j !== i))} title="Remove from uploads" aria-label="Remove upload">
+            <button className="upload-remove" onClick={() => remove(i)} title="Remove from uploads" aria-label="Remove upload">
               ×
             </button>
           </div>
@@ -320,9 +316,16 @@ function BackgroundPanel() {
   const setDocProps = useEditor((s) => s.setDocProps)
   const bg = doc.background
   const presetValue = SIZE_PRESETS.find((p) => p.w === doc.width && p.h === doc.height)?.label ?? 'custom'
+  const upload = useBackgroundUpload()
 
   return (
-    <div>
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault()
+        void upload.handleFiles(e.dataTransfer.files)
+      }}
+    >
       <h3 className="panel-title">Background &amp; size</h3>
       <Field label="Style">
         <Select
@@ -353,6 +356,8 @@ function BackgroundPanel() {
         ))}
       </div>
 
+      <BackgroundImageControls {...upload} />
+
       <h3 className="panel-title">Ticket size</h3>
       <Field label="Preset">
         <Select
@@ -381,32 +386,50 @@ function BackgroundPanel() {
 
 /* -------------------------------------------------------------- tickets */
 
-export function useTicketThumb(doc: TicketDocument) {
+export function useTicketThumb(doc: TicketDocument, visible = true) {
   const [src, setSrc] = useState<string>()
-  const key = JSON.stringify(doc)
+  const rendered = useRef<TicketDocument>(null)
   useEffect(() => {
+    if (!visible || rendered.current === doc) return
     let active = true
     const t = setTimeout(() => {
       renderTicketToDataURL(doc, { pixelRatio: 0.12 })
-        .then((u) => active && setSrc(u))
+        .then((u) => {
+          if (!active) return
+          rendered.current = doc
+          setSrc(u)
+        })
         .catch(() => {})
     }, 250)
     return () => {
       active = false
       clearTimeout(t)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [doc, visible])
   return src
 }
 
+/** Whether the element is scrolled into view (or nearly so). */
+function useInView() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    if (!ref.current) return
+    const observer = new IntersectionObserver((entries) => setInView(entries[entries.length - 1].isIntersecting), { rootMargin: '200px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, inView] as const
+}
+
 function TicketRow({ t, active }: { t: TicketDocument; active: boolean }) {
-  const thumb = useTicketThumb(t)
+  const [thumbRef, inView] = useInView()
+  const thumb = useTicketThumb(t, inView)
   const { setActiveTicket, duplicateTicket, removeTicket, project, setDocProps } = useEditor()
   return (
     <div className={`ticket-row ${active ? 'active' : ''}`}>
       <button className="ticket-row-main" onClick={() => setActiveTicket(t.id)}>
-        <div className="ticket-row-thumb" style={{ aspectRatio: `${t.width} / ${t.height}` }}>{thumb && <img src={thumb} alt="" />}</div>
+        <div ref={thumbRef} className="ticket-row-thumb" style={{ aspectRatio: `${t.width} / ${t.height}` }}>{thumb && <img src={thumb} alt="" />}</div>
       </button>
       <div className="ticket-row-meta">
         {active ? (
@@ -432,10 +455,15 @@ function TicketRow({ t, active }: { t: TicketDocument; active: boolean }) {
 function TicketsPanel() {
   const project = useEditor((s) => s.project)
   const setTab = useEditor((s) => s.setSidebarTab)
+  const [batchOpen, setBatchOpen] = useState(false)
   return (
     <div>
       <h3 className="panel-title">Tickets in this project</h3>
       <p className="panel-help">Make a ticket for each person, then print them all on one page.</p>
+      <button className="btn primary block" onClick={() => setBatchOpen(true)} style={{ marginBottom: 12 }}>
+        Make a batch…
+      </button>
+      {batchOpen && <BatchDialog onClose={() => setBatchOpen(false)} />}
       <div className="stack">
         {project.tickets.map((t) => (
           <TicketRow key={t.id} t={t} active={t.id === project.activeId} />

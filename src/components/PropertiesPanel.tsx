@@ -3,7 +3,10 @@ import { useActiveDoc, useEditor, useSelectedElements } from '../store/useEditor
 import type { BarcodeElement, EllipseElement, ImageElement, LineElement, PerforationElement, RectElement, TextElement, TicketElement } from '../types'
 import { FONTS } from '../lib/fonts'
 import { fileToDataURL } from '../lib/images'
+import { RESET_CROP } from '../lib/photo'
+import { AdjustmentControls, CropControls } from './PhotoControls'
 import { ColorInput, Field, NumberInput, Select, Slider } from './controls'
+import QrProps from './QrProps'
 
 export default function PropertiesPanel() {
   const doc = useActiveDoc()
@@ -121,13 +124,14 @@ export default function PropertiesPanel() {
       {!multi && el.type === 'line' && <LineProps el={el} />}
       {!multi && el.type === 'barcode' && <BarcodeProps el={el} />}
       {!multi && el.type === 'perforation' && <PerforationProps el={el} />}
+      {!multi && el.type === 'qrcode' && <QrProps el={el} />}
       {multi && <MultiProps els={selected} />}
     </aside>
   )
 }
 
 function titleFor(el: TicketElement) {
-  return { text: 'Text', image: 'Image', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', barcode: 'Barcode', perforation: 'Perforation' }[el.type]
+  return { text: 'Text', image: 'Image', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', barcode: 'Barcode', perforation: 'Perforation', qrcode: 'QR code' }[el.type]
 }
 
 function TextProps({ el }: { el: TextElement }) {
@@ -196,7 +200,7 @@ function ImageProps({ el }: { el: ImageElement }) {
         hidden
         onChange={async (e) => {
           const f = e.target.files?.[0]
-          if (f) up({ src: await fileToDataURL(f) })
+          if (f) up({ src: await fileToDataURL(f), ...RESET_CROP })
           e.target.value = ''
         }}
       />
@@ -204,6 +208,7 @@ function ImageProps({ el }: { el: ImageElement }) {
       <Field label="Fit">
         <Select value={el.fit ?? 'cover'} onChange={(v) => up({ fit: v })} options={[{ value: 'cover', label: 'Fill (crop)' }, { value: 'contain', label: 'Fit inside' }, { value: 'stretch', label: 'Stretch' }]} />
       </Field>
+      {(el.fit ?? 'cover') === 'cover' && <CropControls el={el} />}
       <Field label="Corner radius">
         <Slider value={el.cornerRadius} min={0} max={Math.round(Math.min(el.width, el.height) / 2)} onChange={(v) => up({ cornerRadius: v }, 'img-radius')} />
       </Field>
@@ -215,6 +220,7 @@ function ImageProps({ el }: { el: ImageElement }) {
           <NumberInput value={el.strokeWidth ?? 0} min={0} max={100} onChange={(v) => up({ strokeWidth: v }, 'img-stroke-w')} />
         </Field>
       </div>
+      <AdjustmentControls el={el} />
     </section>
   )
 }
@@ -341,7 +347,7 @@ function PerforationProps({ el }: { el: PerforationElement }) {
 
 function MultiProps({ els }: { els: TicketElement[] }) {
   const updateElements = useEditor((s) => s.updateElements)
-  const colourable = els.filter((e) => e.type === 'text' || e.type === 'rect' || e.type === 'ellipse' || e.type === 'barcode')
+  const colourable = els.filter((e) => e.type === 'text' || e.type === 'rect' || e.type === 'ellipse' || e.type === 'barcode' || e.type === 'qrcode')
   const strokeable = els.filter((e) => e.type === 'line' || e.type === 'perforation')
   const texts = els.filter((e): e is TextElement => e.type === 'text')
   return (

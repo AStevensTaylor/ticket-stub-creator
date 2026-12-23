@@ -2,7 +2,10 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import type { Background, TicketDocument, TicketElement } from '../types'
 import { uid } from '../lib/id'
+import { createBackgroundImage } from '../lib/backgroundImage'
 import { TEMPLATES } from '../templates'
+import { createSaver, load } from '../lib/storage'
+import { reportSaveStatus } from './useSaveStatus'
 
 export interface Project {
   tickets: TicketDocument[]
@@ -15,7 +18,7 @@ interface HistoryEntry {
   time: number
 }
 
-export type SidebarTab = 'templates' | 'text' | 'elements' | 'uploads' | 'background' | 'tickets'
+export type SidebarTab = 'templates' | 'text' | 'elements' | 'layers' | 'uploads' | 'background' | 'tickets'
 
 interface EditorState {
   project: Project
@@ -46,7 +49,10 @@ interface EditorState {
   removeElements: (ids: string[]) => void
   duplicateElements: (ids: string[]) => void
   reorder: (id: string, dir: 'front' | 'back' | 'forward' | 'backward') => void
+  /** Move an element to `toIndex` in doc.elements (0 is the bottom of the stack). */
+  moveElement: (id: string, toIndex: number) => void
   setBackground: (bg: Partial<Background>, coalesceKey?: string) => void
+  imageToBackground: (id: string) => void
   setDocProps: (patch: Partial<Pick<TicketDocument, 'name' | 'width' | 'height' | 'cornerRadius'>>, coalesceKey?: string) => void
   copy: () => void
   paste: () => void
@@ -54,6 +60,7 @@ interface EditorState {
   // tickets in project
   addTicketFromTemplate: (templateId: string) => void
   duplicateTicket: (id: string) => void
+  addBatch: (designId: string, tickets: TicketDocument[]) => void
   removeTicket: (id: string) => void
   setActiveTicket: (id: string) => void
   replaceProject: (project: Project) => void
@@ -71,29 +78,23 @@ function defaultProject(): Project {
   return { tickets: [first], activeId: first.id }
 }
 
-function loadProject(): Project {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return defaultProject()
-    const parsed = JSON.parse(raw) as Project
-    if (!parsed?.tickets?.length) return defaultProject()
-    if (!parsed.tickets.some((t) => t.id === parsed.activeId)) parsed.activeId = parsed.tickets[0].id
-    return parsed
-  } catch {
-    return defaultProject()
-  }
+const isProject = (v: unknown): v is Project => {
+  const tickets = (v as Project | null | undefined)?.tickets
+  return Array.isArray(tickets) && tickets.length > 0 && tickets.every(Boolean)
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | undefined
+/** The saved project, or undefined if there is none that can be used. */
+async function loadProject(): Promise<Project | undefined> {
+  const saved = await load(STORAGE_KEY, isProject)
+  if (saved && !saved.tickets.some((t) => t.id === saved.activeId)) saved.activeId = saved.tickets[0].id
+  return saved
+}
+
+const save = createSaver(STORAGE_KEY, 400, reportSaveStatus)
+let hydrated = false
 function persist(project: Project) {
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(project))
-    } catch {
-      /* quota exceeded: silently skip autosave */
-    }
-  }, 400)
+  // Nothing is written until the saved project has been read.
+  if (hydrated) save(project)
 }
 
 function getActive(project: Project): TicketDocument {
@@ -128,10 +129,8 @@ export const useEditor = create<EditorState>((set, get) => {
     persist(next)
   }
 
-  const initial = loadProject()
-
   return {
-    project: initial,
+    project: defaultProject(),
     past: [],
     future: [],
     selectedIds: [],
@@ -220,8 +219,34 @@ export const useEditor = create<EditorState>((set, get) => {
         }),
       ),
 
+    moveElement: (id, toIndex) => {
+      const els = getActive(get().project).elements
+      const from = els.findIndex((e) => e.id === id)
+      const to = Math.max(0, Math.min(els.length - 1, toIndex))
+      // Checked before commit so that a no-op move leaves no undo step.
+      if (from < 0 || from === to) return
+      const next = [...els]
+      next.splice(to, 0, ...next.splice(from, 1))
+      commit((p) => withActive(p, (d) => ({ ...d, elements: next })))
+    },
+
     setBackground: (bg, coalesceKey) =>
       commit((p) => withActive(p, (d) => ({ ...d, background: { ...d.background, ...bg } })), coalesceKey),
+
+    imageToBackground: (id) => {
+      commit((p) =>
+        withActive(p, (d) => {
+          const el = d.elements.find((e) => e.id === id)
+          if (el?.type !== 'image') return d
+          return {
+            ...d,
+            background: { ...d.background, image: createBackgroundImage(el.src) },
+            elements: d.elements.filter((e) => e.id !== id),
+          }
+        }),
+      )
+      set((s) => ({ selectedIds: s.selectedIds.filter((x) => x !== id) }))
+    },
 
     setDocProps: (patch, coalesceKey) => commit((p) => withActive(p, (d) => ({ ...d, ...patch })), coalesceKey),
 
@@ -259,6 +284,15 @@ export const useEditor = create<EditorState>((set, get) => {
       })
       set({ selectedIds: [], editingTextId: null })
     },
+
+    addBatch: (designId, added) =>
+      commit((p) => {
+        if (!added.length) return p
+        const idx = p.tickets.findIndex((t) => t.id === designId)
+        const tickets = [...p.tickets]
+        tickets.splice(idx + 1, 0, ...added)
+        return { ...p, tickets }
+      }),
 
     removeTicket: (id) => {
       commit((p) => {
@@ -312,6 +346,20 @@ export const useEditor = create<EditorState>((set, get) => {
     },
   }
 })
+
+let hydration: Promise<void> | undefined
+
+/** Load the saved project (once), without creating an undo entry. */
+export function hydrate(): Promise<void> {
+  return (hydration ??= loadProject().then(
+    (project) => {
+      if (project) useEditor.setState({ project })
+      hydrated = true
+    },
+    // The saved project is unreadable: leave autosave off so it is not overwritten.
+    () => reportSaveStatus('unavailable'),
+  ))
+}
 
 /** Convenience hook: the active ticket document (re-renders on change). */
 export const useActiveDoc = () => useEditor((s) => getActive(s.project))

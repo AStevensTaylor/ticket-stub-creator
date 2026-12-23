@@ -15,16 +15,25 @@ with static assets.
   edit in place; snapping guides to canvas edges, centres and other elements;
   multi-select with Shift; layer ordering; lock, duplicate, copy and paste.
 - **Elements** — text, uploaded images (fill / fit / stretch, rounded corners,
-  border), rectangles, ellipses, lines, perforation lines, decorative barcodes.
-- **Background & size** — solid or gradient backgrounds, rounded corners, several
-  ticket-size presets or a custom size in inches (300 DPI).
+  border), rectangles, ellipses, lines, perforation lines, decorative barcodes and
+  scannable QR codes.
+- **Photo tools** — crop position and zoom, black & white, brightness, contrast and
+  saturation.
+- **Layers panel** — select, rename, hide, lock and reorder elements. Hidden elements
+  are left out of exports and prints.
+- **Background & size** — solid, gradient or image backgrounds (fill, fit, stretch or
+  tile) with an optional colour overlay, rounded corners, several ticket-size presets
+  or a custom size in inches (300 DPI).
 - **Multiple tickets per project** — make one per recipient, autosaved to the
-  browser, or save/open the whole project as a `.json` file.
+  browser (IndexedDB), or save/open the whole project as a `.json` file.
+- **Batches** — put placeholders such as `{{name}}` or `{{number}}` in text, barcode
+  numbers or QR codes, then paste rows or load a CSV/TSV file to make up to 200
+  personalised tickets at once.
 - **Save as image** — PNG (transparent rounded corners) or JPEG at 150/300/600 DPI,
   one ticket or all tickets; copy PNG to the clipboard.
 - **Print** — choose paper (Letter, Legal, Tabloid, A4, A3), orientation, margins,
-  gap, print scale and rotation; set copies per ticket; tickets are packed onto as
-  few pages as possible at true physical size with optional dashed outlines or crop
+  gap, print scale and rotation; set copies per ticket; add other saved project files
+  to print them on the same pages; tickets are packed to save paper at true physical size with optional dashed outlines or crop
   marks for cutting. Uses the browser print dialog, so "Save as PDF" works too.
 
 ## Keyboard shortcuts
@@ -40,6 +49,7 @@ with static assets.
 | Ctrl/Cmd + ] / [ (+ Shift) | Layer forward / backward (front / back) |
 | Ctrl/Cmd + scroll, Ctrl/Cmd + / − / 0 | Zoom, fit |
 | Esc | Deselect / finish text editing |
+| F2, ↑ / ↓ (in the Layers panel) | Rename a layer; move it from its handle |
 
 ## Development
 
@@ -76,10 +86,15 @@ src/components/
   CanvasEditor.tsx         Konva stage, selection, dragging, snapping, inline text
   TicketLayer.tsx          Element renderers (shared by editor, thumbnails, export)
   Sidebar.tsx              Templates / Text / Elements / Uploads / Background / Tickets
+  LayersPanel.tsx          Layer list: order, names, visibility, locking
+  BatchDialog.tsx          Personalised batches from CSV/TSV data
   PropertiesPanel.tsx      Per-element property editing
   ExportDialog.tsx         Save as PNG / JPEG
   PrintDialog.tsx          Print layout and preview
 src/lib/print.ts           Page packing and print-sheet HTML
+src/lib/merge.ts           CSV/TSV parsing and placeholder substitution
+src/lib/projectFile.ts     Reading and validating saved project files
+src/lib/storage.ts         Autosave storage (IndexedDB, localStorage fallback)
 src/lib/render.tsx         Offscreen rendering of a ticket to a data URL
 ```
 

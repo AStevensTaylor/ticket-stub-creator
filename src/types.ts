@@ -1,4 +1,4 @@
-export type ElementType = 'text' | 'image' | 'rect' | 'ellipse' | 'line' | 'barcode' | 'perforation'
+export type ElementType = 'text' | 'image' | 'rect' | 'ellipse' | 'line' | 'barcode' | 'perforation' | 'qrcode'
 
 export interface BaseElement {
   id: string
@@ -10,6 +10,7 @@ export interface BaseElement {
   rotation: number
   opacity: number
   locked?: boolean
+  hidden?: boolean
   name?: string
 }
 
@@ -37,6 +38,15 @@ export interface ImageElement extends BaseElement {
   strokeWidth?: number
   fit?: 'cover' | 'contain' | 'stretch'
   grayscale?: boolean
+  /** Which part of the photo 'cover' keeps, 0 to 1 (default 0.5, the centre). */
+  focusX?: number
+  focusY?: number
+  /** Extra magnification for 'cover', 1 to 4 (default 1). */
+  zoom?: number
+  /** Colour adjustments, -100 to 100 (default 0, unchanged). */
+  brightness?: number
+  contrast?: number
+  saturation?: number
 }
 
 export interface RectElement extends BaseElement {
@@ -78,6 +88,18 @@ export interface PerforationElement extends BaseElement {
   gap: number
 }
 
+export type QrErrorCorrection = 'L' | 'M' | 'Q' | 'H'
+
+export interface QrCodeElement extends BaseElement {
+  type: 'qrcode'
+  content: string
+  /** Module colour. */
+  fill: string
+  /** Empty string means transparent. */
+  background: string
+  errorCorrection: QrErrorCorrection
+}
+
 export type TicketElement =
   | TextElement
   | ImageElement
@@ -86,12 +108,28 @@ export type TicketElement =
   | LineElement
   | BarcodeElement
   | PerforationElement
+  | QrCodeElement
 
 export interface Background {
   type: 'solid' | 'gradient'
   color: string
   color2?: string
   angle?: number
+  /** Drawn above the colour or gradient, which shows through any transparency. */
+  image?: BackgroundImage
+  /** Tint between the image and the elements; only drawn with an image. */
+  overlay?: { color: string; opacity: number }
+}
+
+export interface BackgroundImage {
+  src: string
+  fit: 'cover' | 'contain' | 'stretch' | 'tile'
+  opacity: number
+  /** Multiplier on the fitted (or, for tiles, natural) size. Ignored when stretched. */
+  zoom: number
+  /** Position as a percentage, 50 = centred. Ignored when stretched. */
+  x: number
+  y: number
 }
 
 /** All sizes are in canvas pixels at 300 DPI, i.e. 1 inch = 300 px. */

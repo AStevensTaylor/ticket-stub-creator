@@ -6,11 +6,20 @@ import PropertiesPanel from './components/PropertiesPanel'
 import ExportDialog from './components/ExportDialog'
 import PrintDialog from './components/PrintDialog'
 import { waitForFonts } from './lib/fonts'
-import { useEditor } from './store/useEditor'
+import { hydrate, useEditor } from './store/useEditor'
+import { useUploads } from './store/useUploads'
 
 export default function App() {
   const [dialog, setDialog] = useState<'export' | 'print' | null>(null)
   const [fontsReady, setFontsReady] = useState(false)
+
+  // The editor is not shown until the saved project has loaded, so it cannot be overwritten.
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    void hydrate().then(() => setLoaded(true))
+    // Loaded at startup so that old localStorage uploads are migrated, freeing space.
+    void useUploads.getState().load()
+  }, [])
 
   useEffect(() => {
     waitForFonts().finally(() => setFontsReady(true))
@@ -21,6 +30,14 @@ export default function App() {
   useEffect(() => {
     if (fontsReady) setZoom('fit')
   }, [fontsReady, setZoom])
+
+  if (!loaded) {
+    return (
+      <div className="app-loading" role="status">
+        Loading your project…
+      </div>
+    )
+  }
 
   return (
     <div className={`app ${fontsReady ? 'fonts-ready' : ''}`}>

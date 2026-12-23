@@ -10,6 +10,14 @@ const DPI_OPTIONS = [
   { value: '2', label: '600 DPI (extra sharp)' },
 ]
 
+/** Suffix repeated names (ignoring case, as some file systems do) so files stay distinct. */
+function uniqueName(base: string, used: Set<string>): string {
+  let name = base
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base}-${n}`
+  used.add(name.toLowerCase())
+  return name
+}
+
 export default function ExportDialog({ onClose }: { onClose: () => void }) {
   const project = useEditor((s) => s.project)
   const active = project.tickets.find((t) => t.id === project.activeId) ?? project.tickets[0]
@@ -26,9 +34,10 @@ export default function ExportDialog({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setStatus(null)
     try {
+      const used = new Set<string>()
       for (const doc of targets) {
         const url = await renderTicketToDataURL(doc, { pixelRatio: parseFloat(ratio), mimeType: format, quality: 0.92 })
-        downloadDataURL(url, `${safeFilename(doc.name)}.${ext}`)
+        downloadDataURL(url, `${uniqueName(safeFilename(doc.name), used)}.${ext}`)
         if (targets.length > 1) await new Promise((r) => setTimeout(r, 300))
       }
       setStatus(`Saved ${targets.length} image${targets.length > 1 ? 's' : ''}.`)

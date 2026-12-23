@@ -103,10 +103,10 @@ export function Select<T extends string>({ value, onChange, options }: { value: 
   )
 }
 
-export function Slider({ value, onChange, min, max, step = 1 }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number }) {
+export function Slider({ value, onChange, min, max, step = 1, disabled }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number; disabled?: boolean }) {
   return (
     <span className="slider">
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} />
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(parseFloat(e.target.value))} />
       <span className="slider-value">{Math.round(value * 100) / 100}</span>
     </span>
   )

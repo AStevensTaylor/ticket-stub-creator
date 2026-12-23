@@ -1,5 +1,6 @@
 import type { TicketDocument } from '../types'
 import { DPI } from '../types'
+import { packByHeight } from './pack'
 
 export type PaperId = 'letter' | 'a4' | 'legal' | 'a3' | 'tabloid'
 export const PAPERS: Record<PaperId, { label: string; width: number; height: number }> = {
@@ -108,6 +109,18 @@ export function layoutPrint(items: PrintItem[], s: PrintSettings): PrintLayout {
     page!.items.push({ docId: t.docId, x: s.margin + cursorX, y: s.margin + cursorY, width: t.w, height: t.h, rotated: t.rotated })
     cursorX += t.w + s.gap
     rowH = Math.max(rowH, t.h)
+  }
+
+  // Mixed sizes can waste space in the order given: repack by height when that saves pages.
+  const fitting = queue.filter((t) => t.w <= usableW + 1e-6 && t.h <= usableH + 1e-6)
+  const packed = packByHeight(fitting, usableW, usableH, s.gap)
+  if (packed.length < pages.length) {
+    const repacked = packed.map((slots) => ({
+      width: pageW,
+      height: pageH,
+      items: slots.map(({ box, x, y }) => ({ docId: box.docId, x: s.margin + x, y: s.margin + y, width: box.w, height: box.h, rotated: box.rotated })),
+    }))
+    return { pages: repacked, skipped }
   }
 
   return { pages, skipped }

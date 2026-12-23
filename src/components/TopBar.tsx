@@ -1,6 +1,8 @@
 import { useRef } from 'react'
-import { useActiveDoc, useEditor, type Project } from '../store/useEditor'
+import { useActiveDoc, useEditor } from '../store/useEditor'
 import { downloadText, safeFilename } from '../lib/download'
+import { parseProject } from '../lib/projectFile'
+import SaveStatus from './SaveStatus'
 
 export default function TopBar({ onExport, onPrint }: { onExport: () => void; onPrint: () => void }) {
   const doc = useActiveDoc()
@@ -13,15 +15,7 @@ export default function TopBar({ onExport, onPrint }: { onExport: () => void; on
 
   const openProject = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as Project | { elements?: unknown }
-      if ('tickets' in parsed && Array.isArray(parsed.tickets) && parsed.tickets.length) {
-        replaceProject(parsed as Project)
-      } else if ('elements' in parsed) {
-        const single = parsed as unknown as Project['tickets'][number]
-        replaceProject({ tickets: [single], activeId: single.id })
-      } else {
-        throw new Error('bad file')
-      }
+      replaceProject(parseProject(await file.text()))
     } catch {
       alert('That file is not a ticket project.')
     }
@@ -39,6 +33,7 @@ export default function TopBar({ onExport, onPrint }: { onExport: () => void; on
         <input className="doc-name" value={doc.name} onChange={(e) => setDocProps({ name: e.target.value }, 'doc-name')} aria-label="Ticket name" />
       </div>
       <div className="topbar-right">
+        <SaveStatus />
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void openProject(e.target.files[0])} />
         <button className="btn ghost" onClick={() => fileRef.current?.click()} title="Open a saved project file">Open</button>
         <button className="btn ghost" onClick={saveProject} title="Save project as a file you can re-open later">Save project</button>
