@@ -10,8 +10,9 @@ with static assets.
 ## Features
 
 - **Templates** — Concert, Cinema, Sports, Golden Ticket, Boarding Pass, Food
-  Gift Card, Coffee Card, Theatre, Raffle, Afternoon Tea, Spa Day, Event Pass
-  (portrait) and Blank. Replace the current ticket or add a new one to the project.
+  Gift Card, Coffee Card, Theatre, Raffle, Afternoon Tea, Spa Day, Escape
+  Room, Event Pass (portrait) and Blank. Replace the current ticket or add a new one
+  to the project.
 - **Canva-style editing** — drag, resize and rotate anything; double-click text to
   edit in place; snapping guides to canvas edges, centres and other elements;
   multi-select with Shift; layer ordering; lock, duplicate, copy and paste.
