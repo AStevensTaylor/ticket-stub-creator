@@ -116,3 +116,52 @@ export function eucalyptus(leaf: string, stem: string): string {
     `<path d="M80 316V34" stroke="${stem}" stroke-width="5" stroke-linecap="round"/><g fill="${leaf}">${leaves}<ellipse cx="80" cy="24" rx="11" ry="19"/></g>`,
   )
 }
+
+/** A dark room with a door left ajar, light spilling across the floor, 600 × 750. */
+export function doorAjar(): string {
+  const brass = '#d9a441'
+  const dark = '#1b2027'
+  const tick = (i: number) => `<path d="M0 -50V-42" transform="rotate(${i * 30})"/>`
+  const boards = [40, 130, 215, 300, 385, 470, 560]
+    .map((x) => `<path d="M${x} 590L${300 + (x - 300) * 1.9} 750"/>`)
+    .join('')
+  return svg(
+    600,
+    750,
+    `<defs>
+      <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd978"/><stop offset="1" stop-color="#fff3cf"/></linearGradient>
+      <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe5a3" stop-opacity="0.95"/><stop offset="1" stop-color="#f5b638" stop-opacity="0.25"/></linearGradient>
+      <radialGradient id="halo" cx="0.55" cy="0.52" r="0.55"><stop stop-color="#f5b638" stop-opacity="0.4"/><stop offset="1" stop-color="#f5b638" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="600" height="590" fill="#323a45"/>
+    <rect y="430" width="600" height="160" fill="#29303a"/><path d="M0 430H600" stroke="#465160" stroke-width="8"/>
+    <rect y="590" width="600" height="160" fill="#20262e"/><g stroke="${dark}" stroke-width="4">${boards}</g>
+    <rect width="600" height="750" fill="url(#halo)"/>
+    <path d="M230 590H430L570 750H190Z" fill="url(#spill)"/>
+    <rect x="212" y="172" width="236" height="418" fill="${dark}"/><rect x="230" y="190" width="200" height="400" fill="url(#glow)"/>
+    <path d="M230 190L96 146V664L230 590Z" fill="#7a4a2b"/>
+    <g fill="#643a20"><path d="M210 222L118 196V372L210 368Z"/><path d="M210 402L118 410V612L210 562Z"/></g>
+    <path d="M96 146V664" stroke="#93603a" stroke-width="7"/><circle cx="112" cy="392" r="12" fill="${brass}"/>
+    <rect x="262" y="96" width="136" height="54" rx="8" fill="#1d6b45"/><text x="330" y="136" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="36" letter-spacing="4" fill="#d8ffe6">EXIT</text>
+    <g transform="translate(518 236)"><circle r="60" fill="#f3e7cc" stroke="${brass}" stroke-width="9"/>
+      <g stroke="${dark}" stroke-width="4">${range(12).map(tick).join('')}</g>
+      <path d="M0 0L-15 -27" stroke="${dark}" stroke-width="7" stroke-linecap="round"/><path d="M0 0L-8 -40" stroke="#b5402a" stroke-width="5" stroke-linecap="round"/><circle r="6" fill="${dark}"/></g>
+    <g transform="translate(518 350)" fill="none" stroke="${brass}" stroke-width="8"><path d="M0 -8V10" stroke="#8b96a5" stroke-width="6"/><circle cy="26" r="17"/><path d="M0 43V112M0 92H20M0 108H26"/></g>`,
+  )
+}
+
+/** Brass combination padlock with three dials solved and one to go, 220 × 230. */
+export function padlock(body: string, dial: string, digit: string): string {
+  const dials = ['3', '1', '7', '?']
+    .map(
+      (d, i) =>
+        `<rect x="${31 + i * 41}" y="128" width="35" height="58" rx="6" fill="${dial}"/><text x="${48.5 + i * 41}" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="36" fill="${digit}">${d}</text>`,
+    )
+    .join('')
+  return svg(
+    220,
+    230,
+    `<path d="M58 104V68A52 52 0 0 1 162 68V104" fill="none" stroke="#aeb8c4" stroke-width="20"/>
+    <rect x="14" y="92" width="192" height="130" rx="20" fill="${body}"/>${dials}`,
+  )
+}
