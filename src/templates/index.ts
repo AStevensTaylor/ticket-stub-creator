@@ -1,6 +1,7 @@
 import { inch, type Background, type TicketDocument, type TicketElement } from '../types'
 import { uid } from '../lib/id'
 import { placeholderImage } from '../lib/placeholder'
+import { cakeStand, doilyPanel, eucalyptus, stillWater, teacup } from './art'
 import { barcode, ellipse, image, line, perforation, rect, text } from './builders'
 
 export interface Template {
@@ -377,6 +378,94 @@ function raffle(): TicketDocument {
   })
 }
 
+/* --------------------------------------------------------- Afternoon tea */
+function afternoonTea(): TicketDocument {
+  const W = inch(6)
+  const H = inch(2.5)
+  const blue = '#2f5d8a'
+  const ink = '#1f3f61'
+  const jam = '#b8324f'
+  const china = '#fbfcfd'
+  const gold = '#e3c27a'
+  const panelW = 470
+  const stubX = 1370
+  const stubEdge = stubX - 24 // the colour starts just before the tear line, so the perforation shows
+  const mainX = panelW + 30
+  const mainW = stubEdge - mainX - 30
+  const stubW = W - stubX
+  const col = mainW / 3
+  const cols = ['TO\nSam', 'FROM\nAlex', 'VALID UNTIL\n31 Dec 2027']
+  const els: TicketElement[] = [
+    image({ x: 0, y: 0, width: panelW, height: H }, doilyPanel(panelW, H, blue, china), { fit: 'stretch', name: 'Doily panel' }),
+    image({ x: 42, y: 65, width: 360, height: 620 }, cakeStand(), { fit: 'contain', name: 'Cake stand' }),
+    text({ x: mainX, y: 62, width: mainW, height: 40 }, { text: 'EXPERIENCE DAY GIFT VOUCHER', fontFamily: 'Inter', fontSize: 27, fill: blue, align: 'center', letterSpacing: 6, name: 'Voucher heading' }),
+    text({ x: mainX, y: 118, width: mainW, height: 140 }, { text: 'Afternoon Tea', fontFamily: 'Playfair Display', fontSize: 118, fill: ink, align: 'center', fontStyle: 'bold italic', lineHeight: 1.1 }),
+    text({ x: mainX, y: 268, width: mainW, height: 56 }, { text: 'for two', fontFamily: 'Playfair Display', fontSize: 46, fill: jam, align: 'center', fontStyle: 'italic' }),
+    text({ x: mainX, y: 348, width: mainW, height: 100 }, { text: 'Finger sandwiches, warm scones with jam and\nclotted cream, little cakes and a pot of tea', fontFamily: 'Lora', fontSize: 32, fill: ink, align: 'center', lineHeight: 1.4 }),
+    line({ x: mainX + 20, y: 478, width: mainW - 40, height: 0 }, { stroke: blue, strokeWidth: 3 }),
+    ...cols.map((t, i) => text({ x: mainX + i * col, y: 506, width: col, height: 100 }, { text: t, fontFamily: 'Lora', fontSize: 31, fill: ink, align: 'center', lineHeight: 1.45, fontStyle: 'bold' })),
+    text({ x: mainX, y: 642, width: mainW, height: 36 }, { text: 'Choose your venue and date, then book with your voucher code', fontFamily: 'Lora', fontSize: 25, fill: blue, align: 'center', fontStyle: 'italic' }),
+    rect({ x: stubEdge, y: 0, width: W - stubEdge, height: H }, { fill: blue, name: 'Stub panel' }),
+    perforation({ x: stubX, y: 24, width: 0, height: H - 48 }, { stroke: gold }),
+    image({ x: stubX + (stubW - 208) / 2, y: 48, width: 208, height: 160 }, teacup(china, gold), { fit: 'contain', name: 'Teacup' }),
+    text({ x: stubX + 30, y: 232, width: stubW - 60, height: 70 }, { text: 'Tea for two', fontFamily: 'Playfair Display', fontSize: 56, fill: china, align: 'center', fontStyle: 'bold italic' }),
+    text({ x: stubX + 30, y: 322, width: stubW - 60, height: 130 }, { text: 'Gift voucher\nValid until\n31 Dec 2027', fontFamily: 'Lora', fontSize: 30, fill: china, align: 'center', lineHeight: 1.4 }),
+    rect({ x: stubX + 50, y: 490, width: stubW - 100, height: 200 }, { fill: china, cornerRadius: 14, name: 'Barcode panel' }),
+    barcode({ x: stubX + 85, y: 512, width: stubW - 170, height: 160 }, { fill: ink, seed: 'tea-voucher', text: 'TEA-4827' }),
+  ]
+  return doc({
+    name: 'Afternoon Tea',
+    width: W,
+    height: H,
+    background: solid(china),
+    cornerRadius: 28,
+    elements: els,
+    templateId: 'afternoon-tea',
+  })
+}
+
+/* --------------------------------------------------------------- Spa day */
+function spaDay(): TicketDocument {
+  const W = inch(6)
+  const H = inch(2.5)
+  const deep = '#174548'
+  const mist = '#e4efea'
+  const sceneW = 600
+  const stubX = 1370
+  const stubEdge = stubX - 24 // the colour starts just before the tear line, so the perforation shows
+  const mainX = sceneW + 40
+  const mainW = stubEdge - mainX - 40
+  const stubW = W - stubX
+  const col = mainW / 3
+  const cols = ['TO\nSam', 'FROM\nAlex', 'VALID UNTIL\n31 Dec 2027']
+  const els: TicketElement[] = [
+    image({ x: 0, y: 0, width: sceneW, height: H }, stillWater(sceneW, H, deep), { fit: 'stretch', name: 'Still water' }),
+    text({ x: mainX, y: 62, width: mainW, height: 40 }, { text: 'EXPERIENCE DAY GIFT VOUCHER', fontFamily: 'Inter', fontSize: 25, fill: deep, align: 'center', letterSpacing: 5, name: 'Voucher heading' }),
+    text({ x: mainX, y: 108, width: mainW, height: 170 }, { text: 'Spa Day', fontFamily: 'Playfair Display', fontSize: 146, fill: deep, align: 'center', lineHeight: 1.1 }),
+    text({ x: mainX, y: 284, width: mainW, height: 56 }, { text: 'for two', fontFamily: 'Playfair Display', fontSize: 46, fill: '#a4583a', align: 'center', fontStyle: 'italic' }),
+    text({ x: mainX, y: 360, width: mainW, height: 100 }, { text: 'Use of the pool, sauna and steam room,\nplus a relaxing treatment each', fontFamily: 'Lora', fontSize: 32, fill: deep, align: 'center', lineHeight: 1.4 }),
+    line({ x: mainX + 20, y: 486, width: mainW - 40, height: 0 }, { stroke: '#7ba79d', strokeWidth: 3 }),
+    ...cols.map((t, i) => text({ x: mainX + i * col, y: 512, width: col, height: 100 }, { text: t, fontFamily: 'Lora', fontSize: 28, fill: deep, align: 'center', lineHeight: 1.45, fontStyle: 'bold' })),
+    text({ x: mainX, y: 642, width: mainW, height: 36 }, { text: 'Choose your spa and date, then book with your code', fontFamily: 'Lora', fontSize: 25, fill: deep, align: 'center', fontStyle: 'italic' }),
+    rect({ x: stubEdge, y: 0, width: W - stubEdge, height: H }, { fill: deep, name: 'Stub panel' }),
+    perforation({ x: stubX, y: 24, width: 0, height: H - 48 }, { stroke: '#f3c9a8' }),
+    image({ x: stubX + (stubW - 100) / 2, y: 36, width: 100, height: 200 }, eucalyptus('#8db5a6', '#5f8c80'), { fit: 'contain', name: 'Eucalyptus' }),
+    text({ x: stubX + 30, y: 246, width: stubW - 60, height: 70 }, { text: 'Spa for two', fontFamily: 'Playfair Display', fontSize: 56, fill: mist, align: 'center' }),
+    text({ x: stubX + 30, y: 330, width: stubW - 60, height: 130 }, { text: 'Gift voucher\nValid until\n31 Dec 2027', fontFamily: 'Lora', fontSize: 30, fill: mist, align: 'center', lineHeight: 1.4 }),
+    rect({ x: stubX + 50, y: 490, width: stubW - 100, height: 200 }, { fill: mist, cornerRadius: 14, name: 'Barcode panel' }),
+    barcode({ x: stubX + 85, y: 512, width: stubW - 170, height: 160 }, { fill: deep, seed: 'spa-voucher', text: 'SPA-6153' }),
+  ]
+  return doc({
+    name: 'Spa Day',
+    width: W,
+    height: H,
+    background: solid(mist),
+    cornerRadius: 28,
+    elements: els,
+    templateId: 'spa-day',
+  })
+}
+
 /* ------------------------------------------------------------------ Blank */
 function blank(): TicketDocument {
   return doc({
@@ -400,6 +489,8 @@ export const TEMPLATES: Template[] = [
   { id: 'coffee-card', name: 'Coffee Card', description: '3.5 × 2 in · café loyalty punch card', width: inch(3.5), height: inch(2), build: coffeeCard },
   { id: 'theatre', name: 'Theatre', description: '5.5 × 2 in · playhouse ticket + stub', width: inch(5.5), height: inch(2), build: theatre },
   { id: 'raffle', name: 'Raffle', description: '5 × 1.5 in · numbered raffle with stub', width: inch(5), height: inch(1.5), build: raffle },
+  { id: 'afternoon-tea', name: 'Afternoon Tea', description: '6 × 2.5 in · experience day gift voucher', width: inch(6), height: inch(2.5), build: afternoonTea },
+  { id: 'spa-day', name: 'Spa Day', description: '6 × 2.5 in · experience day gift voucher', width: inch(6), height: inch(2.5), build: spaDay },
   { id: 'event-pass', name: 'Event Pass', description: '3.5 × 5.5 in · portrait lanyard pass', width: inch(3.5), height: inch(5.5), build: eventPass },
   { id: 'blank', name: 'Blank', description: '5.5 × 2 in · start from scratch', width: inch(5.5), height: inch(2), build: blank },
 ]

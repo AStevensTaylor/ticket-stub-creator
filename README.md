@@ -9,7 +9,8 @@ with static assets.
 
 ## Features
 
-- **Templates** — Concert, Cinema, Sports, Golden Ticket, Boarding Pass, Event Pass
+- **Templates** — Concert, Cinema, Sports, Golden Ticket, Boarding Pass, Food
+  Gift Card, Coffee Card, Theatre, Raffle, Afternoon Tea, Spa Day, Event Pass
   (portrait) and Blank. Replace the current ticket or add a new one to the project.
 - **Canva-style editing** — drag, resize and rotate anything; double-click text to
   edit in place; snapping guides to canvas edges, centres and other elements;
@@ -80,7 +81,7 @@ To change the Worker name or add a custom domain, edit `wrangler.jsonc` (see the
 ```
 worker/index.ts            Cloudflare Worker entry
 src/types.ts               Document and element model (300 DPI pixels)
-src/templates/             Ticket templates and element builders
+src/templates/             Ticket templates, element builders and illustrations
 src/store/useEditor.ts     Zustand store: project, selection, undo/redo, autosave
 src/components/
   CanvasEditor.tsx         Konva stage, selection, dragging, snapping, inline text
